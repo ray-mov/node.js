@@ -1,7 +1,40 @@
 import express from "express"
+import { productSchema } from "./zod.js";
+import userRoutes from "./routes/userRoutes.js"
 
 const app = express();
 app.use(express.json());
+app.use(logger)
+
+app.use("/users", userRoutes)
+
+function logger(req, res, next) {
+    console.log(
+        req.method,
+        req.url,
+        new Date().toISOString()
+    );
+    next()
+}
+
+
+function checkAccess(req, res, next) {
+    const accesskey = req.headers['x-access-key']
+    if(accesskey !== "my-secret-key"){
+        res.status(401).json({
+            message: "access denied"
+        })
+    }  
+
+    next()
+    
+}
+
+app.get("/admin", checkAccess, (req, res) =>{
+    res.status(200).json({
+        messsage: "Welcome to admin pannel"
+    })
+})
 
 app.get("/", (req, res)=>{
     res.send("this is express")
@@ -55,49 +88,62 @@ let products = [
 
 app.post("/product", (req, res) =>{
 
-    const {name, price} = req.body
 
-    if(typeof name !=="string" || name.trim() === ""){
-        res.status(400).json({
-            message: "Valid product name is required"
+
+    // const {name, price} = req.body
+
+    // if(typeof name !=="string" || name.trim() === ""){
+    //     res.status(400).json({
+    //         message: "Valid product name is required"
+    //     })
+    // }
+    
+    
+    // if(typeof price !== "number" || price > 0){
+    //     res.status(400).json({
+    //         message: "Valid product price is required"
+    //     })
+    // }
+    
+    // const newProduct = {
+    //     id: Date.now(),
+    //     name : req.body.name,
+    //     price : req.body.price
+    // }
+
+    // products.push(newProduct)
+
+    // res.status(201).json(newProduct)
+
+    const result = productSchema.safeParse(req.body)
+
+    if (!result.data) {
+        return res.send(400).json({
+            message: "Invalid product detail",
+            error: result.error.issues
         })
     }
-    
-    
-    if(typeof price !== "number" || price > 0){
-        res.status(400).json({
-            message: "Valid product price is required"
-        })
-    }
-    
-    const newProduct = {
-        id: Date.now(),
-        name : req.body.name,
-        price : req.body.price
-    }
 
-    products.push(newProduct)
+    const product = result.data
+    res.send(201).json(product)
 
-    res.status(201).json(newProduct)
 })
 
-app.get("/test-error", (req, res,next)=>{
+
+
+
+app.get("/test-error", (req, res, next)=>{
     const error = new Error("something went wrong")
     next(error);
-
 })
 
-app.use((err, req, res,next) => {
+app.use((err, req, res, next) => {
     console.log(err);
-
     res.status(500).json({
         messsage: "Internal Server Error"
-    })
-    
-
+    })  
 })
 
 app.listen(3000,()=>{
     console.log("Server ruuning on port 3000");
-    
 })
