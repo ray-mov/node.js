@@ -23,16 +23,7 @@ function logger(req, res, next) {
     next()
 }
 
-// Handle unknown routes
-app.use((req, res) => {
-  res.status(404).json({
-    success: false,
-    error: {
-      code: "ROUTE_NOT_FOUND",
-      message: "Route not found"
-    }
-  });
-})
+
 
 // Health check
 app.get("/health", (req, res) => {
